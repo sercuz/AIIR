@@ -6,6 +6,12 @@ Expose one synthetic portal on a dedicated HTTPS hostname. Keep the operations d
 
 [Deploy the edge and dashboard](sensor/README.md) · [Proxy configuration](sensor/nginx.conf.example) · [Security](SECURITY.md) · [Apache-2.0](LICENSE)
 
+## AIIR Edge Suite
+
+Run `python -m sensor.check > exercise.html` for a private dashboard preview with synthetic traffic. No installation or network access is required from a source checkout with Python 3.10+.
+
+The single edge presents 16 linked API decoys across catalog, reports, archive, directory, identity, projects, builds, registry, releases, gateway, storage, backup, vault aliases, billing, audit and support. Select a case in the private panel to inspect activity and coverage.
+
 ## What operators see
 
 | Signal | Meaning |
