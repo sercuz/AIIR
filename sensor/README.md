@@ -60,3 +60,11 @@ For a vendor WAF or firewall, use a private policy broker. Authenticate events, 
 ## Acceptance checklist
 
 Validate TLS, header spoof resistance, denied direct socket access, duplicate deliveries, sink outage, shared-IP exceptions, rollback, expiration and a healthy second client before enabling any enforcement. Test the actual reverse proxy and destination parsers. The automated suite exercises the application and transport fixtures, not your perimeter.
+
+## Investigate a decoy interaction
+
+Run `python -m sensor.check > exercise.html` from the repository root to generate an offline example using two documentation addresses. It uses temporary state, opens no ports and sends no events. Case filtering requires the running private panel.
+
+One public hostname serves 16 synthetic resource types. Each valid response contains a stable workspace reference and a type-specific record. Follow next for the sequential path or related for a jump of four positions. Both paths expire with the original invitation and share a 24-position limit. No record connects to a real service. These are API representations, not independent protocol implementations.
+
+On the private panel, select a case ID to see its most recent 50 events and the resource counts for that case in the retained window. Summary cards always remain global. A peer change can indicate forwarding or a shared crawler. Check independent evidence before taking action. Requests with no case ID cannot establish a link to the selected case.

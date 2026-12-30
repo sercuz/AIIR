@@ -111,3 +111,39 @@ class DashboardTests(unittest.TestCase):
             edge.emit.db.commit()
             self.assertIn('Heartbeat stale',admin(auth,start)[0].decode())
             edge.emit.db.close()
+
+class SuiteTests(unittest.TestCase):
+    def test_linked_records(self):
+        events=[]
+        s=Sensor(b'k'*32,'portal.example.test',emit=events.append)
+        def read(path,t=1):
+            return s.request('192.0.2.1',s.host,'GET',path,t)
+        path=read('/api/session')[1]['access_url']
+        first=read(path)[1]
+        self.assertEqual(first,read(path)[1])
+        self.assertEqual(read(first['related'])[1]['workspace'],first['workspace'])
+        self.assertEqual(read(first['related'],901)[0],404)
+        self.assertEqual(read(path.replace('catalog','vault'))[0],404)
+        types=set()
+        for i in range(24):
+            code,obj=read(path)
+            self.assertEqual(code,200)
+            self.assertEqual(obj['workspace'],first['workspace'])
+            types.add(events[-1]['event'])
+            path=obj.get('next')
+        self.assertEqual(len(types),16)
+        self.assertIsNone(path)
+        self.assertNotIn('related',obj)
+
+    def test_case_isolation(self):
+        from sensor.monitor import render
+        import sqlite3,time
+        db=sqlite3.connect(':memory:')
+        db.executescript("CREATE TABLE health(id,t,mode); INSERT INTO health VALUES(1,0,'observe'); CREATE TABLE hits(t,peer,action,code,moved,verdict,ticket);")
+        for name,letter in [('vault','a'),('build','b')]:
+            db.execute("INSERT INTO hits VALUES(?,?,?,?,?,?,?)",(int(time.time()),'peer',name,200,0,'observe',letter*24))
+        html=render(db,'a'*24)
+        self.assertIn('vault (1)',html)
+        self.assertNotIn('build (1)',html)
+        self.assertIn('unique cases<b>2',html)
+        db.close()

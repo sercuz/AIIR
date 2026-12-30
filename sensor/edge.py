@@ -1,7 +1,39 @@
 """AIIR edge sensor. Only a trusted reverse proxy may access the Unix socket."""
 import hashlib, hmac, ipaddress, json, os, re, secrets, threading, time
 from pathlib import Path
-SERVICES = [("catalog","v1/items","item"),("reports","v1/reports","report"),("archive","v1/files","file")]
+SERVICES = [
+    ("catalog","v1/items","item"), ("reports","v1/reports","report"),
+    ("archive","v1/files","file"), ("directory","v1/teams","team"),
+    ("identity","v1/roles","role"), ("projects","v1/repos","repo"),
+    ("build","v1/jobs","job"), ("registry","v1/images","image"),
+    ("release","v1/deployments","deployment"), ("gateway","v1/routes","route"),
+    ("storage","v1/buckets","bucket"), ("backup","v1/snapshots","snapshot"),
+    ("vault","v1/aliases","alias"), ("billing","v1/invoices","invoice"),
+    ("audit","v1/changes","change"), ("support","v1/tickets","ticket")
+]
+
+
+def resource(kind, workspace, number):
+    """Related synthetic records share a workspace but cannot access a backend."""
+    ref = f"{workspace}-{number:04d}"
+    return {
+        "catalog": {"sku": ref, "stock": number},
+        "reports": {"format": "csv", "rows": number},
+        "archive": {"name": ref+".csv", "retention_days": 30},
+        "directory": {"group": "operations-"+workspace, "members": 1+number%20},
+        "identity": {"scope": workspace, "permission": "reports.read"},
+        "projects": {"branch": "main", "repository": "portal-"+workspace},
+        "build": {"pipeline": ref, "result": "passed"},
+        "registry": {"tag": "build-"+ref, "platform": "linux"},
+        "release": {"revision": ref, "stage": "staging"},
+        "gateway": {"method": "GET", "route_group": workspace},
+        "storage": {"container": "exports-"+workspace, "objects": number},
+        "backup": {"snapshot_id": ref, "encrypted": True},
+        "vault": {"key_alias": "signing-"+workspace, "exportable": False},
+        "billing": {"invoice_ref": ref, "status": "unpaid"},
+        "audit": {"subject": workspace, "operation": "report.read"},
+        "support": {"queue": "operations", "reference": ref}
+    }[kind]
 
 
 class Sensor:
@@ -66,7 +98,12 @@ class Sensor:
                         case,scene,moved=m[1],m[2],m[5]!=owner
                         services=SERVICES
                         event,_,field=services[step%len(services)]
-                        status,data=200,{field:self.sign(path)[:16],"state":"pending"}
+                        workspace=self.sign("workspace:"+case)[:8]
+                        number=int(self.sign(path)[:6],16)%10000
+                        status,data=200,{field:self.sign(path)[:16],"workspace":workspace,
+                                         "record":resource(event,workspace,number)}
+                        if step+4<24:
+                            data["related"]=self.trail(case,scene,step+4,expiry,m[5])
                         if step<23:
                             data["next"]=self.trail(case,scene,step+1,expiry,m[5])
                         if moved:
