@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 230" role="img" aria-label="AIIR — Deception and incident response">
+<rect width="1040" height="230" rx="12" fill="#101115"/>
+<g fill="none" stroke="#fa685c" stroke-width="3"><path d="M738 51h92l65 65h100M738 179h92l65-63M738 115h67l65 65h125M805 115l65-65h125"/><circle cx="895" cy="116" r="11" fill="#101115"/><circle cx="805" cy="115" r="11" fill="#101115"/></g>
+<g font-family="monospace" fill="#ff8277" font-size="15" letter-spacing="3"><text x="48" y="46">OPEN SOURCE   /   DEFENSIVE LAB</text></g>
+<g font-family="sans-serif" fill="#fafafa"><text x="42" y="144" font-size="110" font-weight="bold" letter-spacing="-5">AIIR</text><text x="48" y="191" font-size="25">Deception and incident response</text></g></svg>
