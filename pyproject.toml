@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aiir-lab"
+version = "3.1.0"
+description = "Local deception and incident response exercises with synthetic services"
+requires-python = ">=3.10"
+readme = "README.md"
+license = {file = "LICENSE"}
+keywords = ["honeypot", "deception", "incident-response", "blue-team", "ai-security"]
+
+[project.scripts]
+aiir = "aiir.__main__:main"
+
+[tool.setuptools]
+packages = ["aiir"]
+
+[tool.setuptools.package-data]
+aiir = ["scenarios.json"]

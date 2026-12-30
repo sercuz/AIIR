@@ -1,0 +1,13 @@
+.aiir/
+*.db*
+*.jsonl
+*.html
+key
+*.pem
+.env*
+.venv/
+__pycache__/
+*.egg-info/
+dist/
+build/
+.DS_Store
