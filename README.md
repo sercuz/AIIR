@@ -8,6 +8,10 @@ AIIR is a local lab for defenders studying automated and agent-driven intrusions
 
 [Quick start](#quick-start) · [Field guide](docs/field-guide.md) · [Build a scenario](CONTRIBUTING.md) · [العربية](docs/ar.md) · [Security](SECURITY.md)
 
+## Internet-facing decoys
+
+Use [AIIR Edge](sensor/README.md) to expose synthetic HTTPS routes behind a reverse proxy. Collect JSON Lines, HTTPS or TLS syslog events. Optional temporary containment is disabled by default. The following quick start runs the isolated exercise.
+
 ## Quick start
 
 From the repository root with Python 3.10 or newer, run
