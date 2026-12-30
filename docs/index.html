@@ -1,0 +1,46 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name=referrer content=no-referrer><title>AIIR — Edge & operations demo</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#0c1015;color:#f4f6fb;font:16px/1.5 system-ui;max-width:1170px;padding:22px 4vw}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #303640;padding-bottom:20px;justify-content:space-between}strong{font-size:23px;letter-spacing:2px}small,code,th{font:12px monospace;letter-spacing:.05em}small{color:#ff8576}a{color:inherit}button,nav a{padding:11px 16px;border:1px solid #37414d;background:#191f27;color:white;font:600 14px system-ui;border-radius:8px;cursor:pointer;text-decoration:none}button:hover,nav a:hover{border-color:#ff8272}button:disabled{opacity:.4;cursor:default}.active,.primary{background:#ff7464;border-color:#ff7464;color:#1a0d0f}h1{font-size:clamp(30px,5vw,52px);letter-spacing:-.05em;line-height:1.1;margin:14px 0}h2{font-size:20px;margin:0 0 14px}p,footer,th{color:#adb9c7}main{margin:34px 0}section,.card{background:#141a22;border:1px solid #2a3441;padding:22px;border-radius:14px;min-width:0}section{margin-top:16px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}b{display:block;font-size:32px}.ok{color:#72d9b0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080d12;color:#a6e0cf;padding:18px;border-radius:8px;min-height:125px}article{overflow:auto}table{width:100%;white-space:nowrap;text-align:left;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #303640;font:13px monospace}td button{font:13px monospace;padding:5px 9px}.bar{height:6px;border-radius:4px;background:#333b47;overflow:hidden}.bar i{display:block;background:#ff7464;height:100%}footer{font-size:13px;border-top:1px solid #303640;padding:18px 0}.card{color:#b7c2d1;font-size:14px}.card b{color:white}.badge{color:#75d9b0;font:13px monospace}.notice{margin:20px 0;color:#d0d7e1;font-size:14px}button:focus-visible,a:focus-visible{outline:3px solid white}@media(max-width:720px){.split{grid-template-columns:1fr;gap:0}.grid{grid-template-columns:1fr 1fr}.card,section{padding:14px}nav a,button{padding:10px;font-size:13px}}
+</style>
+<header><strong>AIIR <small> / SIMULATOR</small></strong><nav><a href="#edge">External edge</a><a href="#monitor">Internal dashboard</a></nav><button onclick="reset()">Reset demo</button></header>
+<div class=notice>Synthetic traffic only · No credentials collected · No live firewall or private dashboard connection</div>
+<main id=view></main><footer>AIIR Edge Suite · Local browser simulation. Reloading restores sample data. In deployment, the dashboard stays private. <a href="https://github.com/sercuz/AIIR">Source and setup ↗</a></footer>
+<script>
+const types='catalog reports archive directory identity projects build registry release gateway storage backup vault billing audit support'.split(' ')
+let events=[],seq=0,session='',step=0,output='',filter='',time=0,until=0
+function log(action,status,peer='A',id=session,decision='Observe'){
+ events.unshift({time:new Date(time+=1000).toISOString().slice(11,19),peer,action,status,id,decision})
+ output=JSON.stringify({status,action,case:id||undefined,decision},null,2)
+}
+function issue(){session='D-'+(++seq+100);step=0;log('Link issued',200);output+='\nSynthetic link ready. Follow the trail.'}
+function follow(){if(session&&step<24)log(types[step++%16],200)}
+function reuse(){if(session)log('Link reused',200,'B',session,'Review cross-IP')}
+function login(){let qualify=step>=2&&time-until>=0&&time-eventsStart<299000
+ log('Sign-in attempt',401,'A',session,qualify?'Demo deny · 600s':'Review')
+ if(qualify)until=time+600000}
+let eventsStart=0
+function begin(){issue();eventsStart=time}
+function probe(){const denied=time+1000<until;log('Protected app',denied?403:200,'A','',denied?'Demo deny':'Allow')}
+function replay(){log('Portal visit',200,'A','');begin();follow();follow();reuse();log('Login view',200);login();probe();log('Protected app',200,'B','','Allow');filter='';render()}
+function reset(){events=[];step=seq=until=0;time=Date.UTC(2026,11,30,12);session=output=filter='';render()}
+function run(fn){fn();render()}
+function render(){
+ const monitor=location.hash==='#monitor'
+ document.querySelectorAll('nav a').forEach(a=>a.className=a.hash===(monitor?'#monitor':'#edge')?'active':'')
+ const count=name=>events.filter(e=>e.action===name).length
+ const hits=events.filter(e=>types.includes(e.action)||e.action==='Link reused')
+ const distinct=(arr,key)=>new Set(arr.map(x=>x[key])).size
+ const stats={'Requests':events.length,'Distinct sources':distinct(events,'peer'),'Login views':count('Login view'),'Sign-in attempts':count('Sign-in attempt'),'Links issued':count('Link issued'),'Cases redeemed':distinct(hits,'id'),'Cross-IP uses':count('Link reused'),'App denials':events.filter(e=>e.status===403).length}
+ const disabled=session?'':'disabled'
+ const chosen=events.filter(e=>!filter||filter===e.id)
+ const coverage=distinct(chosen.filter(e=>types.includes(e.action)),'action')
+ const latest=events[0]
+ document.getElementById('view').innerHTML=monitor?
+ '<small>02 / OPERATIONS · SIMULATED</small><h1>Edge activity</h1><div class=row><span class=badge>● Simulated heartbeat</span><span>Source A · '+(until>time?'Denied for '+Math.ceil((until-time)/1000)+'s':'Allowed')+'</span><button class=primary onclick="replay()">Run sample incident</button><button onclick="time+=600000;run(probe)">Advance 10 min & check A</button></div>'+
+ '<div class=grid>'+Object.entries(stats).map(([k,v])=>'<div class=card>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
+ '<section><div class=row><h2>'+(filter?'Case '+filter:'Event timeline')+'</h2><button onclick="filter=String();render()">All events</button><button onclick="downloadLog()">Export JSONL</button></div><p>Coverage '+coverage+' / 16 · Select a case to filter. Totals above cover the entire session.</p><div class=bar><i style="width:'+coverage/16*100+'%"></i></div><article><table><tr><th>Demo UTC</th><th>Source</th><th>Event</th><th>HTTP</th><th>Decision</th><th>Case</th></tr>'+chosen.slice(0,50).map((e,i)=>'<tr><td>'+e.time+'</td><td>'+e.peer+'</td><td>'+e.action+'</td><td>'+e.status+'</td><td>'+e.decision+'</td><td>'+(e.id?'<button onclick="filter=this.textContent;render()">'+e.id+'</button>':'—')+'</td></tr>').join('')+'</table></article>'+(chosen.length?'':'<p>No events. Run a sample incident or visit the external edge.</p>')+'</section>':
+ '<small>01 / EXTERNAL EDGE · VISITOR VIEW</small><h1>Workspace portal</h1><p>Try a decoy interaction. Switch to the internal dashboard in this tab to see the evidence.</p><div class=split><section><h2>Partner access</h2><div class=row><button class=primary onclick="run(begin)">Issue decoy link</button><button '+(step>=24?'disabled':disabled)+' onclick="run(follow)">Follow link</button><button '+disabled+' onclick="run(reuse)">Reuse from source B</button></div><p>Follow two resources, then simulate a sign-in from source A. Only the demo app can be denied.</p><div class=row><button onclick="run(()=>log(\'Login view\',200))">View login</button><button onclick="run(login)">Continue with SSO</button><button onclick="run(probe)">Check app access</button></div></section><section><h2>Response · '+(session||'No session')+'</h2><pre>'+(output||'Waiting for a simulated request')+'</pre><a href="#monitor">View '+events.length+' events →</a></section></div><section><h2>Guided example</h2><p>Replay link issuance, two decoy visits, cross-IP reuse, a sign-in attempt and two application checks. Compare the decisions for A and B.</p><button class=primary onclick="replay();location.hash=\'monitor\'">Run sample incident →</button></section>'
+}
+function downloadLog(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([events.slice().reverse().map(e=>JSON.stringify({...e,synthetic:true})).join('\n')],{type:'application/x-ndjson'}));a.download='aiir-synthetic.jsonl';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+window.onhashchange=render;reset();if(location.hash==='#monitor')replay()
+</script></html>
