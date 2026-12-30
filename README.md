@@ -2,6 +2,10 @@
 
 # AIIR · External decoy and private dashboard
 
+[Try the external edge](https://sercuz.github.io/AIIR/#edge) · [Explore the monitoring dashboard](https://sercuz.github.io/AIIR/#monitor)
+
+The interactive demo runs locally in your browser with synthetic events. Choose **Run sample incident** to see a temporary denial and recovery.
+
 Expose one synthetic portal on a dedicated HTTPS hostname. Keep the operations dashboard on loopback, accessible only through a private tunnel. The public portal has no dashboard route and never authenticates a real account.
 
 [Deploy the edge and dashboard](sensor/README.md) · [Proxy configuration](sensor/nginx.conf.example) · [Security](SECURITY.md) · [Apache-2.0](LICENSE)
