@@ -11,11 +11,28 @@ Expose a dedicated HTTPS decoy hostname so visitors outside your network can rea
 export AIIR_HOST=portal.example.test
 export AIIR_KEY_FILE=/etc/aiir/edge.key
 export AIIR_MODE=observe
+export AIIR_DB=/var/lib/aiir/activity.db
 gunicorn --workers 1 --threads 4 --umask 007 --bind unix:/run/aiir/edge.sock 'sensor.edge:create()'
 ```
 
 3. Adapt [the proxy example](nginx.conf.example). Keep the optional protected-location directives commented out. Test configuration with nginx -t. Confirm the proxy strips incoming headers and bodies and sets client IP from the actual connection. Behind another proxy configure authenticated trusted hops first. Never trust arbitrary forwarded IPs. Disable caching, URL tracing, body capture and logging of signed paths throughout the chain. Apply global request limits, connection limits and storage quotas too.
-4. In staging, visit / and choose /cloud, /payments or /delivery. Follow the next field through two different services. Submit the empty form at /login. Expect a 401 and a review event. A link reused from another IP triggers review_reuse. No password fields or real authentication. Distribute inert references only in authorized locations. A visitor must reach a lure for detection to work. The 24-step, 15-minute trails offer synthetic work without unbounded responses. Neither AI identity nor token cost is measured.
+4. In staging, visit / and request /api/session. Follow access_url and then next. Submit the empty form at /login. Expect a 401 and a review event. A link reused from another IP triggers review_reuse. No password fields or real authentication. Distribute inert references only in authorized locations. A visitor must reach a lure for detection to work. The 24-step, 15-minute trails offer synthetic work without unbounded responses. Neither AI identity nor token cost is measured.
+
+## Private operations dashboard
+
+There is one public portal. GET /login displays a simulated SSO button. POST /signin always fails and never authenticates anyone. GET /api/session issues a signed synthetic access URL. Its first valid use counts as one redeemed case. Repeated requests in the same case do not increase that number. No actual credential is requested. Requests for /admin or /dashboard on the public side return 404.
+
+Set AIIR_DB in the sensor service as shown above to enable local journaling. Pre-create the database directory on local disk, writable only by the sensor account. Without AIIR_DB the edge continues forwarding events without a dashboard. Run the following **separate process** from the repository root under an isolated account with read access to the journal and SQLite WAL sidecars. Provision an independent random ASCII password of at least 32 characters in a private file readable only by the dashboard account. Do not pass that file or password to the edge.
+
+```sh
+export AIIR_DB=/var/lib/aiir/activity.db
+export AIIR_PANEL_FILE=/etc/aiir/panel-password
+gunicorn --workers 1 --bind 127.0.0.1:9081 'sensor.monitor:panel()'
+```
+
+Use a private SSH tunnel to forward local port 9081 to 127.0.0.1:9081 on the server. Open http://127.0.0.1:9081 through that tunnel as analyst. Never publish the port or route the public proxy to the panel. Keep the panel behind administrator access controls. Basic authentication requires an encrypted tunnel. The dashboard is read-only.
+
+The dashboard refreshes every 15 seconds. A heartbeat older than 45 seconds is stale. This tracks the sensor process only. Verify external reachability and downstream delivery separately. The last 24 hours are capped at approximately 100,000 events by periodic cleanup. Counts reflect retained events, including misses and protected-site denies. Distinct peers use keyed IP pseudonyms. Shared addresses can undercount, rotating IPs can overcount. A link issued is not proof of receipt. A valid use proves possession, not identity or AI involvement. The journal is operational telemetry, not an immutable audit log.
 
 ## Live event delivery
 

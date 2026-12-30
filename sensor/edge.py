@@ -1,7 +1,7 @@
 """AIIR edge sensor. Only a trusted reverse proxy may access the Unix socket."""
 import hashlib, hmac, ipaddress, json, os, re, secrets, threading, time
 from pathlib import Path
-from aiir.engine import SCENES
+SERVICES = [("catalog","v1/items","item"),("reports","v1/reports","report"),("archive","v1/files","file")]
 
 
 class Sensor:
@@ -22,7 +22,7 @@ class Sensor:
         return hmac.new(self.key,text.encode(),hashlib.sha256).hexdigest()[:32]
 
     def trail(self, case, scene, step, expiry, owner):
-        services = SCENES[scene]
+        services = SERVICES
         service, path, _ = services[step % len(services)]
         route = f"/{service}/{path}/{case}.{scene}.{step}.{expiry}.{owner}"
         return route+"."+self.sign(self.host+route)
@@ -50,21 +50,21 @@ class Sensor:
             status, data, event, moved = 404,{}, "miss",False
             owner = self.sign("peer:"+peer)
             if method=="GET" and path=="/":
-                event,status,data="index",200,{"workspaces":["/"+s for s in SCENES],"access":"/login"}
+                event,status,data="index",200,{"access":"/login","api":"/api/session"}
             elif method=="GET" and path=="/login":
                 event,status,data="login_view",200,'<h1>Workspace</h1><form method="post" action="/signin"><button>Continue with SSO</button></form>'
             elif method=="POST" and path=="/signin":
                 event,status="signin",401
-            elif method=="GET" and path in ["/"+s for s in SCENES]:
-                case,scene=secrets.token_hex(12),path[1:]
-                event,status,data="issued",200,{"next":self.trail(case,scene,0,now+900,owner)}
+            elif method=="GET" and path=="/api/session":
+                case,scene=secrets.token_hex(12),"portal"
+                event,status,data="issued",200,{"access_url":self.trail(case,scene,0,now+900,owner)}
             elif method=="GET" and len(path)<300 and path.isascii():
                 m=re.fullmatch(r"([0-9a-f]{24})\.([a-z]+)\.([0-9]{1,2})\.([0-9]{1,12})\.([0-9a-f]{32})\.[0-9a-f]{32}",path.split("/")[-1])
-                if m and m[2] in SCENES:
+                if m and m[2]=="portal":
                     step,expiry=int(m[3]),int(m[4])
                     if step<24 and now<expiry and hmac.compare_digest(path,self.trail(m[1],m[2],step,expiry,m[5])):
                         case,scene,moved=m[1],m[2],m[5]!=owner
-                        services=SCENES[scene]
+                        services=SERVICES
                         event,_,field=services[step%len(services)]
                         status,data=200,{field:self.sign(path)[:16],"state":"pending"}
                         if step<23:
@@ -121,7 +121,8 @@ class Sensor:
 
 def create():
     from sensor.forward import Forward
+    from sensor.monitor import Journal
     return Sensor(Path(os.environ["AIIR_KEY_FILE"]).read_bytes(),os.environ["AIIR_HOST"],
                   os.getenv("AIIR_MODE","observe"),
                   os.getenv("AIIR_DEDICATED","").split(),
-                  os.getenv("AIIR_EXEMPT","").split(),Forward())
+                  os.getenv("AIIR_EXEMPT","").split(),Journal(Forward()) if os.getenv("AIIR_DB") else Forward())
